@@ -3,6 +3,7 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import eventoRoutes from './routes/eventoRoutes';
 import pagamentoRoutes from './routes/pagamentoRoutes';
 import authRoutes from './routes/authRoutes';
+import bilheteRoutes from './routes/bilheteRoutes';
 
 const app: Application = express();
 const PORT = process.env.PORT ?? 3000;
@@ -27,6 +28,7 @@ app.get('/health', (_req: Request, res: Response) => {
 app.use('/auth', authRoutes);
 app.use('/eventos', eventoRoutes);
 app.use('/pagamentos', pagamentoRoutes);
+app.use('/bilhetes', bilheteRoutes);
 
 // ==========================================
 // Middleware de 404

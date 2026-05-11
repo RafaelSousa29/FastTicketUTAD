@@ -94,3 +94,13 @@ Content-Type: application/json
   "email": "hugo@utad.pt",
   "password": "passwordSegura123"
 }
+
+
+### Emitir Bilhete e Gerar QR Code
+POST http://localhost:3000/bilhetes/emitir
+Content-Type: application/json
+
+{
+  "eventoId": 1,
+  "nomeParticipante": "Bruno Sousa"
+}
