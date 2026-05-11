@@ -1,0 +1,96 @@
+### [AUTH] Registar utilizador
+POST http://localhost:3000/auth/registar
+Content-Type: application/json
+
+{
+  "nome": "João Silva",
+  "email": "joao@utad.pt",
+  "password": "segredo123",
+  "role": "Organizador"
+}
+
+### [AUTH] Login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@utad.pt",
+  "password": "segredo123"
+}
+
+### [AUTH] Login com password errada (deve retornar 401)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@utad.pt",
+  "password": "passworderrada"
+}
+
+### [AUTH] Registar email duplicado (deve retornar 409)
+POST http://localhost:3000/auth/registar
+Content-Type: application/json
+
+{
+  "nome": "João Silva 2",
+  "email": "joao@utad.pt",
+  "password": "outrapass"
+}
+
+###
+
+### Criar o primeiro Evento
+POST http://localhost:3000/eventos
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjMsInJvbGUiOiJPcmdhbml6YWRvciIsImlhdCI6MTc3NDk4MTIxNCwiZXhwIjoxNzc1MDY3NjE0fQ.uBuPE8Hh5SM1eSUC7I3sUam1AV8J8ztYLUCnjXEWYX8
+
+{
+  "titulo": "Festa VIP com Segurança",
+  "descricao": "Este evento só foi criado porque eu tenho o Token!",
+  "dataInicio": "2026-06-10T22:00:00.000Z",
+  "localizacao": "Campus da UTAD, Vila Real",
+  "lotacaoMaxima": 200,
+  "organizadorId": 3
+}
+
+### Listar todos os Eventos
+GET http://localhost:3000/eventos
+
+### Testar Pagamento Stripe
+POST http://localhost:3000/pagamentos/checkout
+Content-Type: application/json
+
+{
+  "nomeBilhete": "Bilhete VIP - Festa LPE",
+  "preco": 25,
+  "quantidade": 2
+}
+
+### Registar um Novo Organizador
+POST http://localhost:3000/auth/registar
+Content-Type: application/json
+
+{
+  "nome": "Hugo (Esquerdo)",
+  "email": "hugo@utad.pt",
+  "password": "passwordSegura123",
+  "role": "Organizador"
+}
+
+### Fazer Login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "hugo@utad.pt",
+  "password": "passwordSegura123"
+}
+
+### Fazer Login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "hugo@utad.pt",
+  "password": "passwordSegura123"
+}

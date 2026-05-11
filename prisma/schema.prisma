@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  Organizador
+  Staff
+  Participante
+}
+
+enum EstadoPedido {
+  Pendente
+  Pago
+  Cancelado
+}
+
+enum EstadoBilhete {
+  Pendente
+  Pago
+  Usado
+}
+
+// ==========================================
+// MODELOS
+// ==========================================
+
+model Utilizador {
+  id           Int      @id @default(autoincrement())
+  nome         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(Participante)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relações
+  eventosOrganizados Evento[]        @relation("OrganizadorEventos")
+  pedidos            Pedido[]
+  registosAcesso     RegistoAcesso[] @relation("StaffRegistos")
+
+  @@map("utilizadores")
+}
+
+model Evento {
+  id            Int      @id @default(autoincrement())
+  titulo        String
+  descricao     String?
+  dataInicio    DateTime
+  localizacao   String
+  lotacaoMaxima Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relações
+  organizadorId Int
+  organizador   Utilizador    @relation("OrganizadorEventos", fields: [organizadorId], references: [id])
+  lotesBilhete  LoteBilhete[]
+
+  @@map("eventos")
+}
+
+model LoteBilhete {
+  id                   Int      @id @default(autoincrement())
+  nome                 String
+  preco                Decimal  @db.Decimal(10, 2)
+  quantidadeDisponivel Int
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relações
+  eventoId Int
+  evento   Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  bilhetes Bilhete[]
+
+  @@map("lotes_bilhete")
+}
+
+model Pedido {
+  id         Int          @id @default(autoincrement())
+  dataPedido DateTime     @default(now())
+  valorTotal Decimal      @db.Decimal(10, 2)
+  estado     EstadoPedido @default(Pendente)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  // Relações
+  utilizadorId Int
+  utilizador   Utilizador @relation(fields: [utilizadorId], references: [id])
+  pagamento    Pagamento?
+  bilhetes     Bilhete[]
+
+  @@map("pedidos")
+}
+
+model Pagamento {
+  id            Int      @id @default(autoincrement())
+  metodo        String
+  transacaoId   String   @unique
+  dataPagamento DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  // Relação 1:1 com Pedido
+  pedidoId Int     @unique
+  pedido   Pedido  @relation(fields: [pedidoId], references: [id])
+
+  @@map("pagamentos")
+}
+
+model Bilhete {
+  id          Int           @id @default(autoincrement())
+  qrCodeToken String        @unique @default(cuid())
+  estado      EstadoBilhete @default(Pendente)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relações
+  loteId         Int
+  lote           LoteBilhete     @relation(fields: [loteId], references: [id])
+  pedidoId       Int
+  pedido         Pedido          @relation(fields: [pedidoId], references: [id])
+  registosAcesso RegistoAcesso[]
+
+  @@map("bilhetes")
+}
+
+model RegistoAcesso {
+  id             Int      @id @default(autoincrement())
+  dataHoraEntrada DateTime @default(now())
+  dispositivoId  String
+
+  // Relações
+  bilheteId Int
+  bilhete   Bilhete    @relation(fields: [bilheteId], references: [id])
+  staffId   Int
+  staff     Utilizador @relation("StaffRegistos", fields: [staffId], references: [id])
+
+  @@map("registos_acesso")
+}
