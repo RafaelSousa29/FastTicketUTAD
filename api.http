@@ -104,3 +104,11 @@ Content-Type: application/json
   "eventoId": 1,
   "nomeParticipante": "Bruno Sousa"
 }
+
+### Validar Bilhete (O Porteiro a ler o código)
+POST http://localhost:3000/bilhetes/validar
+Content-Type: application/json
+
+{
+  "bilheteId": "b00e2e83-510a-4fbb-b9c6-85e53189d7b0"
+}

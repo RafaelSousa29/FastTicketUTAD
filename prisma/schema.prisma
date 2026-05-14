@@ -135,6 +135,19 @@ model Bilhete {
   @@map("bilhetes")
 }
 
+// ==========================================
+// MODELO SIMPLIFICADO PARA CHECK-IN POR QR CODE
+// ==========================================
+
+model BilheteQR {
+  id               String  @id @default(uuid())
+  eventoId         Int
+  nomeParticipante String
+  usado            Boolean @default(false)
+
+  @@map("bilhetes_qr")
+}
+
 model RegistoAcesso {
   id             Int      @id @default(autoincrement())
   dataHoraEntrada DateTime @default(now())
