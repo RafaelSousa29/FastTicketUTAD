@@ -3,7 +3,7 @@ import { gerarQRCodeBase64 } from '../utils/qrCodeUtil';
 import { prisma } from '../prisma/client';
 
 // ==========================================
-// POST /bilhetes/emitir
+// POST /bilhetes/emitir  [authMiddleware required]
 // Body: { eventoId: number, nomeParticipante: string }
 // ==========================================
 export const emitirBilhete = async (
@@ -21,11 +21,15 @@ export const emitirBilhete = async (
       return;
     }
 
+    // ID do utilizador autenticado injetado pelo authMiddleware
+    const compradorId = req.user!.userId;
+
     // Persistir o bilhete na BD — o UUID é gerado automaticamente pelo Prisma
     const bilhete = await prisma.bilheteQR.create({
       data: {
         eventoId: Number(eventoId),
         nomeParticipante,
+        compradorId,
       },
     });
 
@@ -37,6 +41,7 @@ export const emitirBilhete = async (
       bilheteId: bilhete.id,
       nomeParticipante: bilhete.nomeParticipante,
       eventoId: bilhete.eventoId,
+      compradorId: bilhete.compradorId,
       qrCode,
     });
   } catch (err) {
@@ -85,6 +90,43 @@ export const validarBilhete = async (
     });
 
     res.status(200).json({ message: 'Check-in efetuado com sucesso. Pode entrar!' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// GET /bilhetes/meus  [authMiddleware required]
+// Devolve todos os bilhetes do utilizador autenticado
+// ==========================================
+export const listarMeusBilhetes = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const compradorId = req.user!.userId;
+
+    // Procurar todos os bilhetes do utilizador autenticado
+    const bilhetes = await prisma.bilheteQR.findMany({
+      where: { compradorId },
+    });
+
+    // Gerar o QR Code para cada bilhete
+    const bilhetesComQR = await Promise.all(
+      bilhetes.map(async (bilhete) => ({
+        bilheteId: bilhete.id,
+        nomeParticipante: bilhete.nomeParticipante,
+        eventoId: bilhete.eventoId,
+        usado: bilhete.usado,
+        qrCode: await gerarQRCodeBase64(bilhete.id),
+      }))
+    );
+
+    res.status(200).json({
+      total: bilhetesComQR.length,
+      bilhetes: bilhetesComQR,
+    });
   } catch (err) {
     next(err);
   }

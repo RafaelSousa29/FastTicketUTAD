@@ -143,6 +143,7 @@ model BilheteQR {
   id               String  @id @default(uuid())
   eventoId         Int
   nomeParticipante String
+  compradorId      Int
   usado            Boolean @default(false)
 
   @@map("bilhetes_qr")

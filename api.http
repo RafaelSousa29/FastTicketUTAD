@@ -3,8 +3,8 @@ POST http://localhost:3000/auth/registar
 Content-Type: application/json
 
 {
-  "nome": "João Silva",
-  "email": "joao@utad.pt",
+  "nome": "Rafa Sousa",
+  "email": "rafa@utad.pt",
   "password": "segredo123",
   "role": "Organizador"
 }
@@ -14,7 +14,7 @@ POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-  "email": "joao@utad.pt",
+  "email": "rafa@utad.pt",
   "password": "segredo123"
 }
 
@@ -23,7 +23,7 @@ POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-  "email": "joao@utad.pt",
+  "email": "rafautad.pt",
   "password": "passworderrada"
 }
 
@@ -32,8 +32,8 @@ POST http://localhost:3000/auth/registar
 Content-Type: application/json
 
 {
-  "nome": "João Silva 2",
-  "email": "joao@utad.pt",
+  "nome": "Rafa Sousa 2",
+  "email": "rafa@utad.pt",
   "password": "outrapass"
 }
 
@@ -112,3 +112,17 @@ Content-Type: application/json
 {
   "bilheteId": "b00e2e83-510a-4fbb-b9c6-85e53189d7b0"
 }
+
+### 2. Emitir Bilhete (Com Segurança)
+POST http://localhost:3000/bilhetes/emitir
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJPcmdhbml6YWRvciIsImlhdCI6MTc3ODc2NzI5MSwiZXhwIjoxNzc4ODUzNjkxfQ.7NLh7xk9Vf7kOYP0GKorepz_dsd6yBO7AAqyMaGU6Q4
+
+{
+  "eventoId": 1,
+  "nomeParticipante": "Rafa Sousa"
+}
+
+### 3. Ver os Meus Bilhetes (Perfil do Utilizador)
+GET http://localhost:3000/bilhetes/meus
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJPcmdhbml6YWRvciIsImlhdCI6MTc3ODc2NzI5MSwiZXhwIjoxNzc4ODUzNjkxfQ.7NLh7xk9Vf7kOYP0GKorepz_dsd6yBO7AAqyMaGU6Q4
