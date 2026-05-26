@@ -11,11 +11,11 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 // ==========================================
 export const registar = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { nome, email, password, role } = req.body as {
+    const { nome, email, password, role = Role.PARTICIPANTE } = req.body as {
       nome: string;
       email: string;
       password: string;
-      role?: Role;
+      role?: Role | keyof typeof Role;
     };
 
     // Validação básica dos campos obrigatórios
@@ -36,6 +36,12 @@ export const registar = async (req: Request, res: Response): Promise<void> => {
 
     // Encriptar a password
     const passwordHash = await bcrypt.hash(password, 10);
+    const normalizedRole = String(role).toUpperCase() as Role;
+
+    if (!Object.values(Role).includes(normalizedRole)) {
+      res.status(400).json({ message: 'Role invalida.' });
+      return;
+    }
 
     // Criar o utilizador na base de dados
     const novoUtilizador = await prisma.utilizador.create({
@@ -43,14 +49,13 @@ export const registar = async (req: Request, res: Response): Promise<void> => {
         nome,
         email,
         passwordHash,
-        role: role ?? 'Participante',
+        role: normalizedRole,
       },
       select: {
         id: true,
         nome: true,
         email: true,
         role: true,
-        createdAt: true,
       },
     });
 

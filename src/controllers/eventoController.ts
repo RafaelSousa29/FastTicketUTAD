@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 const criarEventoSchema = z.object({
   titulo: z.string().min(3, 'O título deve ter pelo menos 3 caracteres.'),
-  descricao: z.string().optional(),
+  descricao: z.string().default(''),
   dataInicio: z.string().datetime({ message: 'Formato de data inválido. Use ISO 8601 (ex: 2026-06-15T09:00:00Z).' }),
   localizacao: z.string().min(2, 'A localização é obrigatória.'),
   lotacaoMaxima: z.number().int().positive('A lotação máxima deve ser um número positivo.'),
@@ -58,7 +58,7 @@ export const createEvento = async (req: Request, res: Response): Promise<void> =
         organizadorId,
       },
       include: {
-        organizador: {
+        Utilizador: {
           select: { id: true, nome: true, email: true, role: true },
         },
       },
@@ -91,11 +91,11 @@ export const getAllEventos = async (req: Request, res: Response): Promise<void> 
         take: limit,
         orderBy: { dataInicio: 'asc' },
         include: {
-          organizador: {
+          Utilizador: {
             select: { id: true, nome: true, email: true },
           },
           _count: {
-            select: { lotesBilhete: true },
+            select: { LoteBilhete: true },
           },
         },
       }),
@@ -133,10 +133,10 @@ export const getEventoById = async (req: Request, res: Response): Promise<void> 
     const evento = await prisma.evento.findUnique({
       where: { id },
       include: {
-        organizador: {
+        Utilizador: {
           select: { id: true, nome: true, email: true },
         },
-        lotesBilhete: true,
+        LoteBilhete: true,
       },
     });
 

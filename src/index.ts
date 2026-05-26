@@ -17,6 +17,16 @@ app.use(express.urlencoded({ extended: true }));
 // ==========================================
 // Rotas
 // ==========================================
+const availableRoutes = ['/health', '/auth', '/eventos', '/pagamentos', '/bilhetes'];
+
+app.get('/', (_req: Request, res: Response) => {
+  res.status(200).json({
+    message: 'API FastTicket UTAD a funcionar.',
+    health: '/health',
+    routes: availableRoutes,
+  });
+});
+
 app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'OK',
@@ -33,8 +43,12 @@ app.use('/bilhetes', bilheteRoutes);
 // ==========================================
 // Middleware de 404
 // ==========================================
-app.use((_req: Request, res: Response) => {
-  res.status(404).json({ message: 'Rota não encontrada.' });
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    message: 'Rota nao encontrada.',
+    path: req.originalUrl,
+    routes: availableRoutes,
+  });
 });
 
 // ==========================================

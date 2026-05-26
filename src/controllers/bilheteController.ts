@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import { EstadoBilhete } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import { gerarQRCodeBase64 } from '../utils/qrCodeUtil';
 import { prisma } from '../prisma/client';
 
@@ -16,32 +18,65 @@ export const emitirBilhete = async (
 
     if (!eventoId || !nomeParticipante) {
       res.status(400).json({
-        message: 'Os campos eventoId e nomeParticipante são obrigatórios.',
+        message: 'Os campos eventoId e nomeParticipante sao obrigatorios.',
       });
       return;
     }
 
-    // ID do utilizador autenticado injetado pelo authMiddleware
     const compradorId = req.user!.userId;
-
-    // Persistir o bilhete na BD — o UUID é gerado automaticamente pelo Prisma
-    const bilhete = await prisma.bilheteQR.create({
-      data: {
+    const lote = await prisma.loteBilhete.findFirst({
+      where: {
         eventoId: Number(eventoId),
-        nomeParticipante,
-        compradorId,
+        quantidadeDisponivel: { gt: 0 },
       },
+      orderBy: { preco: 'asc' },
     });
 
-    // Gerar o QR Code com o ID real da BD
-    const qrCode = await gerarQRCodeBase64(bilhete.id);
+    if (!lote) {
+      res.status(404).json({ message: 'Nenhum lote disponivel para este evento.' });
+      return;
+    }
+
+    const qrCodeToken = randomUUID();
+
+    const bilhete = await prisma.$transaction(async (tx) => {
+      const pedido = await tx.pedido.create({
+        data: {
+          valorTotal: lote.preco,
+          utilizadorId: compradorId,
+        },
+      });
+
+      await tx.loteBilhete.update({
+        where: { id: lote.id },
+        data: { quantidadeDisponivel: { decrement: 1 } },
+      });
+
+      return tx.bilhete.create({
+        data: {
+          qrCodeToken,
+          loteId: lote.id,
+          pedidoId: pedido.id,
+        },
+        include: {
+          LoteBilhete: {
+            include: { Evento: true },
+          },
+          Pedido: true,
+        },
+      });
+    });
+
+    const qrCode = await gerarQRCodeBase64(bilhete.qrCodeToken);
 
     res.status(201).json({
       message: 'Bilhete emitido com sucesso.',
       bilheteId: bilhete.id,
-      nomeParticipante: bilhete.nomeParticipante,
-      eventoId: bilhete.eventoId,
-      compradorId: bilhete.compradorId,
+      nomeParticipante,
+      eventoId: bilhete.LoteBilhete.eventoId,
+      eventoTitulo: bilhete.LoteBilhete.Evento.titulo,
+      compradorId: bilhete.Pedido.utilizadorId,
+      qrCodeToken: bilhete.qrCodeToken,
       qrCode,
     });
   } catch (err) {
@@ -51,7 +86,7 @@ export const emitirBilhete = async (
 
 // ==========================================
 // POST /bilhetes/validar
-// Body: { bilheteId: string }
+// Body: { bilheteId: number | string }
 // ==========================================
 export const validarBilhete = async (
   req: Request,
@@ -62,31 +97,28 @@ export const validarBilhete = async (
     const { bilheteId } = req.body;
 
     if (!bilheteId) {
-      res.status(400).json({ message: 'O campo bilheteId é obrigatório.' });
+      res.status(400).json({ message: 'O campo bilheteId e obrigatorio.' });
       return;
     }
 
-    // Procurar o bilhete na base de dados
-    const bilhete = await prisma.bilheteQR.findUnique({
-      where: { id: bilheteId },
-    });
+    const idNumerico = Number(bilheteId);
+    const bilhete = Number.isInteger(idNumerico)
+      ? await prisma.bilhete.findUnique({ where: { id: idNumerico } })
+      : await prisma.bilhete.findUnique({ where: { qrCodeToken: String(bilheteId) } });
 
-    // Bilhete inexistente
     if (!bilhete) {
-      res.status(404).json({ message: 'Bilhete não encontrado.' });
+      res.status(404).json({ message: 'Bilhete nao encontrado.' });
       return;
     }
 
-    // Bilhete já utilizado
-    if (bilhete.usado) {
-      res.status(400).json({ message: 'Alerta: Este bilhete já foi utilizado!' });
+    if (bilhete.estado === EstadoBilhete.USADO) {
+      res.status(400).json({ message: 'Alerta: Este bilhete ja foi utilizado!' });
       return;
     }
 
-    // Bilhete válido — marcar como usado
-    await prisma.bilheteQR.update({
-      where: { id: bilheteId },
-      data: { usado: true },
+    await prisma.bilhete.update({
+      where: { id: bilhete.id },
+      data: { estado: EstadoBilhete.USADO },
     });
 
     res.status(200).json({ message: 'Check-in efetuado com sucesso. Pode entrar!' });
@@ -107,19 +139,28 @@ export const listarMeusBilhetes = async (
   try {
     const compradorId = req.user!.userId;
 
-    // Procurar todos os bilhetes do utilizador autenticado
-    const bilhetes = await prisma.bilheteQR.findMany({
-      where: { compradorId },
+    const bilhetes = await prisma.bilhete.findMany({
+      where: {
+        Pedido: { utilizadorId: compradorId },
+      },
+      include: {
+        LoteBilhete: {
+          include: { Evento: true },
+        },
+        Pedido: true,
+      },
     });
 
-    // Gerar o QR Code para cada bilhete
     const bilhetesComQR = await Promise.all(
       bilhetes.map(async (bilhete) => ({
         bilheteId: bilhete.id,
-        nomeParticipante: bilhete.nomeParticipante,
-        eventoId: bilhete.eventoId,
-        usado: bilhete.usado,
-        qrCode: await gerarQRCodeBase64(bilhete.id),
+        eventoId: bilhete.LoteBilhete.eventoId,
+        eventoTitulo: bilhete.LoteBilhete.Evento.titulo,
+        lote: bilhete.LoteBilhete.nome,
+        estado: bilhete.estado,
+        usado: bilhete.estado === EstadoBilhete.USADO,
+        qrCodeToken: bilhete.qrCodeToken,
+        qrCode: await gerarQRCodeBase64(bilhete.qrCodeToken),
       }))
     );
 
